@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>ToleriePro Studio Final — Vue Unifiée 3D, 2D, Gamme & Tableau DIN 6935</title>
+<style>
+  :root{--bg:#0f172a;--panel:#1e293b;--border:#334155;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--accent2:#f59e0b;--ok:#10b981;--danger:#ef4444}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+  header{background:#020617;padding:10px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:20}
+  header h1{margin:0;font-size:15px;color:var(--accent)}
+  .main{display:flex;align-items:flex-start}
+  .sidebar{width:420px;max-width:100%;background:var(--panel);border-right:1px solid var(--border);padding:10px;display:flex;flex-direction:column;gap:9px;position:sticky;top:48px;max-height:calc(100vh - 48px);overflow-y:auto}
+  .card{background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:9px}
+  .card h2{margin:0 0 7px 0;font-size:11px;text-transform:uppercase;color:var(--accent);letter-spacing:.5px}
+  .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .btn{background:#1e293b;color:var(--text);border:1px solid var(--border);padding:6px 5px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:600}
+  .btn:hover{border-color:var(--accent);background:#283548}
+  .btn.active{background:var(--accent);color:#020617;border-color:var(--accent)}
+  .btn-ok{background:var(--ok);color:#020617;border:none;padding:6px 10px}
+  .btn-warn{background:var(--accent2);color:#020617;border:none;padding:6px 10px}
+  .btn-del{background:transparent;color:var(--danger);border:1px solid var(--danger);padding:2px 5px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  label{font-size:10px;color:var(--muted);display:block;margin-bottom:2px}
+  input,select{width:100%;background:#1e293b;color:var(--text);border:1px solid var(--border);padding:5px 6px;border-radius:4px;font-size:12px}
+  .dim-toggle{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  .seg-head,.seg-row{display:grid;grid-template-columns:24px 1fr 56px 52px 50px 24px;gap:4px;align-items:center}
+  .seg-head{font-size:10px;color:var(--muted);padding:0 4px 4px}
+  .seg-row{margin-bottom:5px;background:#1e293b;padding:4px;border-radius:5px}
+  .seg-idx{font-size:11px;font-weight:700;color:var(--accent);text-align:center}
+  .dir-btn{padding:4px 2px;font-size:10px;font-weight:700;border-radius:4px;border:none;cursor:pointer}
+  .dir-up{background:#0284c7;color:#fff}
+  .dir-dn{background:#d97706;color:#fff}
+  .save-bar{display:flex;gap:5px}
+  .workspace{flex:1;padding:12px;display:flex;flex-direction:column;gap:14px;min-width:0}
+  .kpi{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+  .kpi div{background:#0f172a;border:1px solid var(--border);padding:8px;border-radius:6px;text-align:center}
+  .kpi span{display:block;font-size:10px;color:var(--muted)}
+  .kpi strong{font-size:14px;color:var(--ok)}
+  .dual-views{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .sec-box{background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:10px}
+  .sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px}
+  .sec-head h3{margin:0;font-size:12px;text-transform:uppercase;color:var(--accent);letter-spacing:.5px}
+  .svg-stage{width:100%;height:310px;background:#020617;border:1px solid var(--border);border-radius:6px;overflow:hidden;user-select:none}
+  .svg-stage svg{width:100%;height:100%;display:block}
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px;background:#020617}
+  th,td{border:1px solid var(--border);padding:7px 8px;text-align:right;white-space:nowrap}
+  th{background:#1e293b;color:var(--accent);text-align:center;font-size:11px}
+  td:first-child,th:first-child{text-align:center}
+  .gamme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+  .step-card{background:#020617;border:1px solid var(--border);border-radius:8px;padding:10px}
+  .step-card h4{margin:0 0 5px 0;font-size:13px;color:var(--accent2)}
+  .step-meta{font-size:11px;color:#cbd5e1;line-height:1.45;background:#1e293b;padding:6px 8px;border-radius:5px;margin-bottom:6px}
+  .step-svg{width:100%;height:185px;background:#090d16;border:1px solid var(--border);border-radius:6px}
+  @media(max-width:1100px){.dual-views{grid-template-columns:1fr}}
+  @media(max-width:900px){.main{flex-direction:column}.sidebar{width:100%;position:static;max-height:none}.kpi{grid-template-columns:repeat(3,1fr)}}
+  @media print{
+    body{background:#fff;color:#000}
+    .sidebar,header button,.toolbar-ctrl{display:none!important}
+    .main{display:block}
+    .sec-box,.step-card,.kpi div,table,th,td{background:#fff!important;color:#000!important;border-color:#999!important}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>ToleriePro Studio Final — Vue Unifiée (3D + Flan 2D + Synthèse DIN 6935 + Gamme Cotée)</h1>
+  <div style="display:flex;gap:7px">
+    <button class="btn btn-warn" onclick="exportDXF()">Exporter .DXF</button>
+    <button class="btn btn-ok" onclick="exportCSV()">Exporter .CSV</button>
+    <button class="btn" onclick="window.print()">Imprimer Fiche Atelier</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="card">
+      <h2>1. Sauvegarde & Profils Prédéfinis (12)</h2>
+      <div class="save-bar" style="margin-bottom:6px">
+        <input type="text" id="pieceName" placeholder="Nom de pièce (ex: Carter_01)" style="flex:1">
+        <button class="btn btn-ok" onclick="savePiece()">Sauver</button>
+      </div>
+      <div class="save-bar" style="margin-bottom:8px">
+        <select id="savedSelect" style="flex:1"><option value="">-- Pièces sauvegardées --</option></select>
+        <button class="btn" onclick="loadSaved()">Charger</button>
+        <button class="btn btn-del" onclick="deleteSaved()">Suppr.</button>
+      </div>
+      <div class="presets" id="presetBox">
+        <button class="btn" onclick="loadPreset('L',this)">Équerre L</button>
+        <button class="btn active" onclick="loadPreset('U',this)">Profil U</button>
+        <button class="btn" onclick="loadPreset('Z',this)">Profil Z</button>
+        <button class="btn" onclick="loadPreset('OMEGA',this)">Oméga Ω</button>
+        <button class="btn" onclick="loadPreset('C',this)">Profil C</button>
+        <button class="btn" onclick="loadPreset('CHAPEAU',this)">Chapeau</button>
+        <button class="btn" onclick="loadPreset('COUVERTINE',this)">Couvertine</button>
+        <button class="btn" onclick="loadPreset('BAVETTE',this)">Bavette</button>
+        <button class="btn" onclick="loadPreset('CAISSON',this)">Caisson</button>
+        <button class="btn" onclick="loadPreset('ZIGZAG',this)">Zig-Zag</button>
+        <button class="btn" onclick="loadPreset('OURLET',this)">Pli Écrasé</button>
+        <button class="btn" onclick="loadPreset('MARCHE',this)">Nez Marche</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Matière, Springback & Outillage</h2>
+      <div class="grid3">
+        <div>
+          <label>Matière</label>
+          <select id="mat" onchange="applyMat()">
+            <option value="steel">Acier S235</option>
+            <option value="inox">Inox 304L</option>
+            <option value="alu">Alu 5754</option>
+            <option value="galva">Galva DX51</option>
+          </select>
+        </div>
+        <div><label>Épaisseur e (mm)</label><input type="number" id="thick" value="2" step="0.1" min="0.2" oninput="recalc()"></div>
+        <div><label>Largeur L (mm)</label><input type="number" id="width" value="200" step="1" min="1" oninput="recalc()"></div>
+        <div><label>Rayon défaut Ri</label><input type="number" id="rad" value="2" step="0.1" min="0" oninput="setAllRi(this.value)"></div>
+        <div><label>Facteur K</label><input type="number" id="kfac" value="0.40" step="0.01" min="0.1" max="0.5" oninput="recalc()"></div>
+        <div><label>Vé matrice (mm)</label><input type="number" id="vee" value="16" step="1" min="4" oninput="recalc()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h2 style="margin:0">3. Géométrie Libre & Référence Cotes</h2>
+        <button class="btn btn-ok" onclick="addBend()">+ Ajouter Pli</button>
+      </div>
+      <div class="dim-toggle">
+        <button class="btn active" id="btnExt" onclick="setDimMode('EXT')">Cotes Extérieures (L ext)</button>
+        <button class="btn" id="btnInt" onclick="setDimMode('INT')">Cotes Intérieures (L int)</button>
+      </div>
+      <div class="seg-head">
+        <span>#</span><span id="colLenHdr">Long. ext</span><span>Angle</span><span>Ri</span><span>Sens</span><span></span>
+      </div>
+      <div id="segList"></div>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="kpi">
+      <div><span>Développé (Ld)</span><strong id="kpiLd">0 mm</strong></div>
+      <div><span>Perte / Ajout Total</span><strong id="kpiBd">0 mm</strong></div>
+      <div><span>Retour Élastique</span><strong id="kpiSb">+0.0°</strong></div>
+      <div><span>Masse Pièce</span><strong id="kpiMass">0 kg</strong></div>
+      <div><span>Force Pliage Est.</span><strong id="kpiForce">0 t</strong></div>
+      <div><span>Vé Conseillé</span><strong id="kpiVee">16 mm</strong></div>
+    </div>
+
+    <div class="dual-views">
+      <div class="sec-box">
+        <div class="sec-head">
+          <h3>Vue 3D Interactive (<span id="foldPct">100%</span>)</h3>
+          <div class="toolbar-ctrl" style="display:flex;gap:6px;align-items:center">
+            <input type="range" id="foldSlider" min="0" max="100" value="100" style="width:100px" oninput="draw3D()">
+            <button class="btn" onclick="resetCam()">Recentrer</button>
+          </div>
+        </div>
+        <div class="svg-stage" id="stage3d">
+          <svg id="svg3d" viewBox="0 0 600 320" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+
+      <div class="sec-box">
+        <div class="sec-head">
+          <h3>Flan Développé 2D (<span id="modeBadge">Cotes Extérieures</span>)</h3>
+          <span style="font-size:11px;color:var(--muted)"><strong style="color:#10b981">▲ Haut</strong> | <strong style="color:#f59e0b">▼ Bas</strong></span>
+        </div>
+        <div class="svg-stage">
+          <svg id="svg2d" viewBox="0 0 600 320" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-box">
+      <div class="sec-head">
+        <h3>Tableau de Synthèse des Plis & Pertes au Pli (DIN 6935)</h3>
+        <span style="font-size:11px;color:var(--muted)">Cotes calculées, pertes BD, axes flan et butées arrière X</span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Étape</th><th>Cote Saisie</th><th>Cote Ext.</th><th>Cote Int.</th><th>Angle</th><th>Angle Presse (+SB)</th><th>Ri</th><th>Sens</th><th>Fibre BA</th><th>Retrait OSSB</th><th>Perte BD</th><th>Axe Flan</th><th>Butée X</th></tr>
+          </thead>
+          <tbody id="tblBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sec-box">
+      <div class="sec-head">
+        <h3>Gamme de Pliage Étape par Étape — Dessins Cotés & Pertes au Pli</h3>
+        <span style="font-size:11px;color:var(--muted)">Annotations sur chaque branche : <strong>Cote Ext</strong> (<span style="color:#38bdf8">Cote Int</span>)</span>
+      </div>
+      <div class="gamme-grid" id="gammeGrid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MATS = {
+  steel:{rho:7.85, rm:420, k:0.40, sbBase:1.2},
+  inox:{rho:7.95, rm:620, k:0.44, sbBase:2.8},
+  alu:{rho:2.70, rm:220, k:0.38, sbBase:1.6},
+  galva:{rho:7.85, rm:380, k:0.40, sbBase:1.1}
+};
+
+const PRESETS = {
+  L: [{L:60,A:90,R:2,D:1},{L:40,A:0,R:2,D:1}],
+  U: [{L:40,A:90,R:2,D:1},{L:80,A:90,R:2,D:1},{L:40,A:0,R:2,D:1}],
+  Z: [{L:35,A:90,R:2,D:1},{L:50,A:90,R:2,D:-1},{L:35,A:0,R:2,D:1}],
+  OMEGA: [{L:25,A:90,R:2,D:1},{L:35,A:90,R:2,D:-1},{L:60,A:90,R:2,D:-1},{L:35,A:90,R:2,D:1},{L:25,A:0,R:2,D:1}],
+  C: [{L:18,A:90,R:2,D:1},{L:40,A:90,R:2,D:1},{L:80,A:90,R:2,D:1},{L:40,A:90,R:2,D:1},{L:18,A:0,R:2,D:1}],
+  CHAPEAU: [{L:20,A:90,R:2,D:1},{L:30,A:90,R:2,D:-1},{L:70,A:90,R:2,D:-1},{L:30,A:90,R:2,D:1},{L:20,A:0,R:2,D:1}],
+  COUVERTINE: [{L:25,A:45,R:2,D:1},{L:35,A:45,R:2,D:1},{L:120,A:90,R:2,D:1},{L:35,A:45,R:2,D:1},{L:20,A:0,R:2,D:1}],
+  BAVETTE: [{L:30,A:90,R:2,D:1},{L:80,A:60,R:2,D:-1},{L:35,A:45,R:2,D:1},{L:15,A:0,R:2,D:1}],
+  CAISSON: [{L:50,A:90,R:2,D:1},{L:50,A:90,R:2,D:1},{L:50,A:90,R:2,D:1},{L:45,A:0,R:2,D:1}],
+  ZIGZAG: [{L:30,A:60,R:2,D:1},{L:40,A:120,R:2,D:-1},{L:40,A:120,R:2,D:1},{L:30,A:0,R:2,D:1}],
+  OURLET: [{L:50,A:175,R:0.5,D:1},{L:22,A:0,R:2,D:1}],
+  MARCHE: [{L:15,A:90,R:2,D:1},{L:35,A:90,R:2,D:1},{L:140,A:90,R:2,D:-1},{L:30,A:0,R:2,D:1}]
+};
+
+let segs = JSON.parse(JSON.stringify(PRESETS.U));
+let dimMode = 'EXT';
+let calcData = null;
+let rotX = 0.55, rotY = -0.65, zoom3d = 1.35, dragging = false, lastX = 0, lastY = 0;
+
+function refreshSavedList(){
+  const sel = document.getElementById('savedSelect');
+  const store = JSON.parse(localStorage.getItem('toleriepro_pieces') || '{}');
+  sel.innerHTML = '<option value="">-- Pièces sauvegardées --</option>';
+  Object.keys(store).forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name; opt.textContent = name;
+    sel.appendChild(opt);
+  });
+}
+
+function savePiece(){
+  const name = document.getElementById('pieceName').value.trim() || ('Piece_' + new Date().toLocaleTimeString().replace(/:/g,'-'));
+  const store = JSON.parse(localStorage.getItem('toleriepro_pieces') || '{}');
+  store[name] = {
+    segs, dimMode,
+    mat: document.getElementById('mat').value,
+    thick: document.getElementById('thick').value,
+    width: document.getElementById('width').value,
+    rad: document.getElementById('rad').value,
+    kfac: document.getElementById('kfac').value,
+    vee: document.getElementById('vee').value
+  };
+  localStorage.setItem('toleriepro_pieces', JSON.stringify(store));
+  refreshSavedList();
+  document.getElementById('savedSelect').value = name;
+}
+
+function loadSaved(){
+  const name = document.getElementById('savedSelect').value;
+  if(!name) return;
+  const store = JSON.parse(localStorage.getItem('toleriepro_pieces') || '{}');
+  const d = store[name];
+  if(!d) return;
+  segs = d.segs;
+  document.getElementById('mat').value = d.mat;
+  document.getElementById('thick').value = d.thick;
+  document.getElementById('width').value = d.width;
+  document.getElementById('rad').value = d.rad;
+  document.getElementById('kfac').value = d.kfac;
+  document.getElementById('vee').value = d.vee;
+  setDimMode(d.dimMode || 'EXT');
+  renderInputs();
+  recalc();
+}
+
+function deleteSaved(){
+  const name = document.getElementById('savedSelect').value;
+  if(!name) return;
+  const store = JSON.parse(localStorage.getItem('toleriepro_pieces') || '{}');
+  delete store[name];
+  localStorage.setItem('toleriepro_pieces', JSON.stringify(store));
+  refreshSavedList();
+}
+
+function setDimMode(mode){
+  dimMode = mode;
+  document.getElementById('btnExt').classList.toggle('active', mode === 'EXT');
+  document.getElementById('btnInt').classList.toggle('active', mode === 'INT');
+  document.getElementById('colLenHdr').textContent = mode === 'EXT' ? 'Long. ext' : 'Long. int';
+  document.getElementById('modeBadge').textContent = mode === 'EXT' ? 'Cotes Extérieures' : 'Cotes Intérieures';
+  recalc();
+}
+
+function applyMat(){
+  const m = MATS[document.getElementById('mat').value];
+  document.getElementById('kfac').value = m.k;
+  recalc();
+}
+
+function setAllRi(val){
+  const r = parseFloat(val) || 0;
+  segs.forEach(s => s.R = r);
+  renderInputs();
+  recalc();
+}
+
+function loadPreset(key, btn){
+  document.querySelectorAll('#presetBox .btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const rDef = parseFloat(document.getElementById('rad').value) || 2;
+  segs = JSON.parse(JSON.stringify(PRESETS[key]));
+  if(key !== 'OURLET') segs.forEach(s => s.R = rDef);
+  renderInputs();
+  recalc();
+}
+
+function addBend(){
+  const last = segs[segs.length-1];
+  last.A = 90;
+  segs.push({L:35, A:0, R:parseFloat(document.getElementById('rad').value)||2, D:1});
+  renderInputs();
+  recalc();
+}
+
+function delSeg(i){
+  if(segs.length <= 2) return;
+  segs.splice(i,1);
+  segs[segs.length-1].A = 0;
+  renderInputs();
+  recalc();
+}
+
+function toggleDir(i){
+  segs[i].D *= -1;
+  renderInputs();
+  recalc();
+}
+
+function updateSeg(i, field, val){
+  segs[i][field] = parseFloat(val) || 0;
+  recalc();
+}
+
+function renderInputs(){
+  const box = document.getElementById('segList');
+  box.innerHTML = '';
+  segs.forEach((s,i)=>{
+    const isLast = i === segs.length - 1;
+    const row = document.createElement('div');
+    row.className = 'seg-row';
+    row.innerHTML = `
+      <span class="seg-idx">S${i+1}</span>
+      <input type="number" value="${s.L}" min="1" step="0.5" oninput="updateSeg(${i},'L',this.value)">
+      ${isLast ? '<input disabled value="Fin" style="opacity:.4;text-align:center">' : `<input type="number" value="${s.A}" min="1" max="179" step="1" oninput="updateSeg(${i},'A',this.value)">`}
+      ${isLast ? '<span></span>' : `<input type="number" value="${s.R}" min="0" step="0.1" oninput="updateSeg(${i},'R',this.value)">`}
+      ${isLast ? '<span></span>' : `<button class="dir-btn ${s.D>0?'dir-up':'dir-dn'}" onclick="toggleDir(${i})">${s.D>0?'▲ +':'▼ -'}</button>`}
+      ${segs.length>2 ? `<button class="btn btn-del" onclick="delSeg(${i})">×</button>` : '<span></span>'}
+    `;
+    box.appendChild(row);
+  });
+}
+
+function recalc(){
+  const e = parseFloat(document.getElementById('thick').value) || 2;
+  const k = parseFloat(document.getElementById('kfac').value) || 0.4;
+  const w = parseFloat(document.getElementById('width').value) || 200;
+  const mat = MATS[document.getElementById('mat').value];
+  const veeRec = Math.round(e * 8);
+  const vee = parseFloat(document.getElementById('vee').value) || veeRec;
+
+  const rawBends = [];
+  for(let i=0; i<segs.length - 1; i++){
+    const deg = Math.min(179.9, Math.max(0.1, segs[i].A));
+    const ri = Math.max(0, segs[i].R);
+    const rad = deg * Math.PI / 180;
+    const ba = rad * (ri + k * e);
+    const ossb = Math.tan(rad / 2) * (ri + e);
+    const issb = Math.tan(rad / 2) * ri;
+    const bd = 2 * ossb - ba;
+    const sb = +(mat.sbBase * (deg / 90) * (1 + ri / (e * 4))).toFixed(1);
+    rawBends.push({deg, ri, rad, ba, ossb, issb, bd, sb, dir: segs[i].D});
+  }
+
+  let sumExt = 0, sumBD = 0, flatPos = 0;
+  const bends = [];
+  const extLengths = [];
+  const intLengths = [];
+
+  for(let i=0; i<segs.length; i++){
+    const L_in = Math.max(0.1, segs[i].L);
+    const bPrev = i > 0 ? rawBends[i-1] : null;
+    const bNext = i < rawBends.length ? rawBends[i] : null;
+
+    const deltaPrev = bPrev ? (bPrev.ossb - bPrev.issb) : 0;
+    const deltaNext = bNext ? (bNext.ossb - bNext.issb) : 0;
+
+    let L_ext = L_in;
+    let L_int = L_in;
+    if(dimMode === 'INT'){
+      L_ext = L_in + deltaPrev + deltaNext;
+      L_int = L_in;
+    } else {
+      L_ext = L_in;
+      L_int = Math.max(0.1, L_in - deltaPrev - deltaNext);
+    }
+
+    extLengths.push(L_ext);
+    intLengths.push(L_int);
+    sumExt += L_ext;
+
+    const ossbPrev = bPrev ? bPrev.ossb : 0;
+    if(bNext){
+      sumBD += bNext.bd;
+      const netBefore = Math.max(0, L_ext - ossbPrev - bNext.ossb);
+      flatPos += netBefore;
+      const center = flatPos + bNext.ba / 2;
+      flatPos += bNext.ba;
+      bends.push({
+        idx: i+1,
+        L_in, L_ext, L_int,
+        deg: bNext.deg,
+        sb: bNext.sb,
+        pressDeg: +(bNext.deg + bNext.sb).toFixed(1),
+        ri: bNext.ri,
+        dir: bNext.dir,
+        ba: bNext.ba,
+        ossb: bNext.ossb,
+        bd: bNext.bd,
+        center
+      });
+    } else {
+      flatPos += Math.max(0, L_ext - ossbPrev);
+    }
+  }
+
+  const ld = Math.max(1, sumExt - sumBD);
+  bends.forEach(b => b.backgauge = ld - b.center);
+
+  const avgSb = bends.length ? (bends.reduce((a,b)=>a+b.sb,0)/bends.length) : 0;
+  const massKg = (ld * w * e * mat.rho) / 1e6;
+  const forceTons = (1.42 * mat.rm * (w/1000) * e * e) / (vee * 10);
+
+  calcData = {e, k, w, sumExt, sumBD, ld, bends, extLengths, intLengths, massKg, forceTons, veeRec, avgSb};
+
+  document.getElementById('kpiLd').textContent = ld.toFixed(2) + ' mm';
+  document.getElementById('kpiBd').textContent = sumBD.toFixed(2) + ' mm';
+  document.getElementById('kpiSb').textContent = '+' + avgSb.toFixed(1) + '°';
+  document.getElementById('kpiMass').textContent = massKg.toFixed(3) + ' kg';
+  document.getElementById('kpiForce').textContent = forceTons.toFixed(1) + ' t';
+  document.getElementById('kpiVee').textContent = 'V' + veeRec;
+
+  renderTable();
+  renderGamme();
+  draw2D();
+  draw3D();
+}
+
+function renderTable(){
+  const tb = document.getElementById('tblBody');
+  tb.innerHTML = '';
+  calcData.bends.forEach(b=>{
+    tb.innerHTML += `<tr>
+      <td><strong>Pli ${b.idx}</strong></td>
+      <td>${b.L_in.toFixed(1)} (${dimMode})</td>
+      <td><strong>${b.L_ext.toFixed(2)}</strong></td>
+      <td style="color:#38bdf8">${b.L_int.toFixed(2)}</td>
+      <td>${b.deg.toFixed(1)}°</td>
+      <td style="color:#f59e0b">${b.pressDeg}° (+${b.sb}°)</td>
+      <td>${b.ri.toFixed(1)}</td>
+      <td style="color:${b.dir>0?'#38bdf8':'#f59e0b'}">${b.dir>0?'▲ Haut (+)':'▼ Bas (-)'}</td>
+      <td>${b.ba.toFixed(2)}</td>
+      <td>${b.ossb.toFixed(2)}</td>
+      <td><strong>${b.bd.toFixed(2)}</strong></td>
+      <td>${b.center.toFixed(2)}</td>
+      <td style="color:#10b981;font-weight:700">${b.backgauge.toFixed(2)}</td>
+    </tr>`;
+  });
+  const lastIdx = segs.length - 1;
+  tb.innerHTML += `<tr style="background:#1e293b"><td><strong>Fin</strong></td><td>${segs[lastIdx].L.toFixed(1)} (${dimMode})</td><td><strong>${calcData.extLengths[lastIdx].toFixed(2)}</strong></td><td style="color:#38bdf8">${calcData.intLengths[lastIdx].toFixed(2)}</td><td colspan="7" style="text-align:center">Longueur développée totale (Ld)</td><td colspan="2" style="color:#10b981;font-weight:700">${calcData.ld.toFixed(2)} mm</td></tr>`;
+}
+
+function buildProfilePoints(factor){
+  let pts = [{x:0, y:0}];
+  let ang = 0;
+  for(let i=0; i<segs.length; i++){
+    const L = calcData.extLengths[i];
+    const prev = pts[pts.length-1];
+    pts.push({x: prev.x + L*Math.cos(ang), y: prev.y + L*Math.sin(ang)});
+    if(i < segs.length - 1){
+      ang += segs[i].D * (segs[i].A * Math.PI / 180) * factor;
+    }
+  }
+  return pts;
+}
+
+function renderGamme(){
+  const grid = document.getElementById('gammeGrid');
+  grid.innerHTML = '';
+  calcData.bends.forEach((b, stepIdx)=>{
+    let pts = [{x:0,y:0}], ang = 0;
+    for(let i=0; i<segs.length; i++){
+      const p = pts[pts.length-1];
+      pts.push({x:p.x+calcData.extLengths[i]*Math.cos(ang), y:p.y+calcData.extLengths[i]*Math.sin(ang)});
+      if(i <= stepIdx) ang += segs[i].D * (segs[i].A*Math.PI/180);
+    }
+    const xs = pts.map(p=>p.x), ys = pts.map(p=>p.y);
+    const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
+    const sc = Math.min(190/Math.max(1,maxX-minX), 110/Math.max(1,maxY-minY));
+    const ox = 150 - ((minX+maxX)/2)*sc, oy = 95 + ((minY+maxY)/2)*sc;
+
+    const polyPts = pts.map(p => `${(ox+p.x*sc).toFixed(1)},${(oy-p.y*sc).toFixed(1)}`).join(' ');
+    const bp = pts[stepIdx+1];
+    const bx = ox+bp.x*sc, by = oy-bp.y*sc;
+    const ay = b.dir > 0 ? by - 24 : by + 24;
+
+    let dimLabels = '';
+    for(let i=0; i<pts.length-1; i++){
+      const p1 = pts[i], p2 = pts[i+1];
+      const mx = ox + ((p1.x+p2.x)/2)*sc;
+      const my = oy - ((p1.y+p2.y)/2)*sc;
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = (-dy / len) * 14;
+      const ny = (-dx / len) * 14;
+      const cExt = calcData.extLengths[i].toFixed(1);
+      const cInt = calcData.intLengths[i].toFixed(1);
+      dimLabels += `<text x="${(mx+nx).toFixed(1)}" y="${(my+ny).toFixed(1)}" fill="#f8fafc" font-size="9.5" font-weight="bold" text-anchor="middle">S${i+1}: ${cExt} (${cInt})</text>`;
+    }
+
+    const card = document.createElement('div');
+    card.className = 'step-card';
+    card.innerHTML = `<h4>Étape ${stepIdx+1} — Pli ${b.idx} (${b.deg}° ${b.dir>0?'▲ Haut':'▼ Bas'})</h4>
+      <div class="step-meta">
+        Butée arrière X : <strong style="color:#10b981">${b.backgauge.toFixed(2)} mm</strong> | Angle presse : <strong style="color:#f59e0b">${b.pressDeg}°</strong><br>
+        Cote ext : <strong>${b.L_ext.toFixed(2)} mm</strong> | Cote int : <strong style="color:#38bdf8">${b.L_int.toFixed(2)} mm</strong> | BD : ${b.bd.toFixed(2)} mm
+      </div>
+      <div class="step-svg">
+        <svg viewBox="0 0 300 185" width="100%" height="100%">
+          <polyline points="${polyPts}" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          ${dimLabels}
+          <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="5.5" fill="#f59e0b"/>
+          <line x1="${bx.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${(by+(b.dir>0?-7:7)).toFixed(1)}" stroke="#10b981" stroke-width="2.5"/>
+          <text x="${bx.toFixed(1)}" y="${(by+(b.dir>0?-28:36)).toFixed(1)}" fill="#10b981" font-size="10" font-weight="bold" text-anchor="middle">${b.deg}° (${b.pressDeg}°)</text>
+        </svg>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function draw2D(){
+  const svg = document.getElementById('svg2d');
+  const {ld, w, bends} = calcData;
+  const W = 600, H = 320;
+  const sc = Math.min((W-130)/ld, (H-110)/w);
+  const pw = ld*sc, ph = w*sc;
+  const x0 = (W-pw)/2, y0 = (H-ph)/2;
+
+  let out = `<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2.5"/>`;
+
+  bends.forEach(b=>{
+    const bx = x0 + b.center*sc;
+    const col = b.dir>0 ? '#10b981' : '#f59e0b';
+    out += `<line x1="${bx.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${(y0+ph).toFixed(1)}" stroke="${col}" stroke-width="2" stroke-dasharray="6,4"/>`;
+    out += `<text x="${bx.toFixed(1)}" y="${(y0-9).toFixed(1)}" fill="${col}" font-size="10" font-weight="bold" text-anchor="middle">P${b.idx} (${b.deg}° ${b.dir>0?'▲':'▼'})</text>`;
+    out += `<text x="${bx.toFixed(1)}" y="${(y0+ph+14).toFixed(1)}" fill="#cbd5e1" font-size="10" text-anchor="middle">${b.center.toFixed(1)}</text>`;
+  });
+
+  out += `<text x="${(x0+pw/2).toFixed(1)}" y="${(y0+ph+32).toFixed(1)}" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Longueur Développée Ld = ${ld.toFixed(2)} mm</text>`;
+  out += `<text x="${(x0-18).toFixed(1)}" y="${(y0+ph/2).toFixed(1)}" fill="#f8fafc" font-size="11" font-weight="bold" text-anchor="middle" transform="rotate(-90 ${(x0-18).toFixed(1)} ${(y0+ph/2).toFixed(1)})">Largeur = ${w} mm</text>`;
+
+  svg.innerHTML = out;
+}
+
+function draw3D(){
+  const svg = document.getElementById('svg3d');
+  const W = 600, H = 320;
+  const pct = parseFloat(document.getElementById('foldSlider').value)/100;
+  document.getElementById('foldPct').textContent = Math.round(pct*100) + '%';
+
+  const pts2d = buildProfilePoints(pct);
+  const w = calcData.w;
+  const cx = pts2d.reduce((a,b)=>a+b.x,0)/pts2d.length;
+  const cy = pts2d.reduce((a,b)=>a+b.y,0)/pts2d.length;
+
+  const span = Math.max(calcData.ld*0.75, w);
+  const sc = Math.min(W, H) * 0.58 / Math.max(1, span) * zoom3d;
+
+  function proj(x,y,z){
+    let x1 = x*Math.cos(rotY) - z*Math.sin(rotY);
+    let z1 = x*Math.sin(rotY) + z*Math.cos(rotY);
+    let y2 = y*Math.cos(rotX) - z1*Math.sin(rotX);
+    let z2 = y*Math.sin(rotX) + z1*Math.cos(rotX);
+    return {x: W/2 + x1*sc, y: H/2 - y2*sc, z: z2};
+  }
+
+  let out = '';
+  for(let g=-100; g<=100; g+=25){
+    let a=proj(g,-cy,-100), b=proj(g,-cy,100);
+    out += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="rgba(148,163,184,0.14)" stroke-width="1"/>`;
+    let c=proj(-100,-cy,g), d=proj(100,-cy,g);
+    out += `<line x1="${c.x.toFixed(1)}" y1="${c.y.toFixed(1)}" x2="${d.x.toFixed(1)}" y2="${d.y.toFixed(1)}" stroke="rgba(148,163,184,0.14)" stroke-width="1"/>`;
+  }
+
+  const faces = [];
+  for(let i=0; i<pts2d.length-1; i++){
+    const p1 = pts2d[i], p2 = pts2d[i+1];
+    const q = [
+      proj(p1.x-cx, p1.y-cy, -w/2),
+      proj(p2.x-cx, p2.y-cy, -w/2),
+      proj(p2.x-cx, p2.y-cy, w/2),
+      proj(p1.x-cx, p1.y-cy, w/2)
+    ];
+    const avgZ = (q[0].z + q[1].z + q[2].z + q[3].z)/4;
+    faces.push({q, avgZ, idx:i});
+  }
+  faces.sort((a,b)=>a.avgZ - b.avgZ);
+
+  faces.forEach(f=>{
+    const ptsStr = f.q.map(pt=>`${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
+    const fill = f.idx%2===0 ? 'rgba(56,189,248,0.48)' : 'rgba(2,132,199,0.58)';
+    out += `<polygon points="${ptsStr}" fill="${fill}" stroke="#7dd3fc" stroke-width="2" stroke-linejoin="round"/>`;
+  });
+
+  svg.innerHTML = out;
+}
+
+function resetCam(){
+  rotX = 0.55; rotY = -0.65; zoom3d = 1.35;
+  draw3D();
+}
+
+function exportDXF(){
+  const {ld, w, bends} = calcData;
+  let dxf = `0
+SECTION
+2
+ENTITIES
+`;
+  const rect = [[0,0],[ld,0],[ld,w],[0,w],[0,0]];
+  for(let i=0;i<4;i++){
+    dxf += `0
+LINE
+8
+CONTOUR
+10
+${rect[i][0].toFixed(3)}
+20
+${rect[i][1].toFixed(3)}
+11
+${rect[i+1][0].toFixed(3)}
+21
+${rect[i+1][1].toFixed(3)}
+`;
+  }
+  bends.forEach(b=>{
+    dxf += `0
+LINE
+8
+PLIAGE
+10
+${b.center.toFixed(3)}
+20
+0
+11
+${b.center.toFixed(3)}
+21
+${w.toFixed(3)}
+`;
+  });
+  dxf += `0
+ENDSEC
+0
+EOF`;
+  downloadFile(dxf, 'flan_developpe.dxf', 'application/dxf');
+}
+
+function exportCSV(){
+  let csv = `Etape;Cote_Saisie_${dimMode}_mm;Cote_Ext_mm;Cote_Int_mm;Angle_deg;Angle_Presse_SB_deg;Ri_mm;Sens;BA_mm;OSSB_mm;Perte_BD_mm;Axe_Flan_mm;Butee_X_mm
+`;
+  calcData.bends.forEach(b=>{
+    csv += `Pli ${b.idx};${b.L_in};${b.L_ext.toFixed(2)};${b.L_int.toFixed(2)};${b.deg};${b.pressDeg};${b.ri};${b.dir>0?'Haut':'Bas'};${b.ba.toFixed(2)};${b.ossb.toFixed(2)};${b.bd.toFixed(2)};${b.center.toFixed(2)};${b.backgauge.toFixed(2)}
+`;
+  });
+  downloadFile(csv, 'gamme_pliage_complete.csv', 'text/csv');
+}
+
+function downloadFile(content, name, mime){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type:mime}));
+  a.download = name; a.click();
+}
+
+const stage3d = document.getElementById('stage3d');
+stage3d.addEventListener('mousedown', e=>{dragging=true; lastX=e.clientX; lastY=e.clientY;});
+window.addEventListener('mouseup', ()=>dragging=false);
+window.addEventListener('mousemove', e=>{
+  if(!dragging) return;
+  rotY += (e.clientX-lastX)*0.01;
+  rotX += (e.clientY-lastY)*0.01;
+  lastX=e.clientX; lastY=e.clientY;
+  draw3D();
+});
+stage3d.addEventListener('wheel', e=>{
+  e.preventDefault();
+  zoom3d = Math.max(0.3, Math.min(4, zoom3d - e.deltaY*0.001));
+  draw3D();
+});
+
+refreshSavedList();
+renderInputs();
+recalc();
+</script>
+</body>
+</html>
